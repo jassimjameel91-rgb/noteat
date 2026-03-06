@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noteat</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body,#root{height:100%;}
+body{background:#0A0C14;}
+</style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4F8EF7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Noteat">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+
+// ─── Colors ────────────────────────────────────────────────────────────────
+const C = {
+  bg:"#0A0C14", card:"#181C2E", accent:"#4F8EF7", accent2:"#7C3AED",
+  gold:"#F5A623", text:"#E8EAF0", muted:"#6B7280", border:"#252840",
+  danger:"#EF4444", success:"#22C55E",
+};
+const SEC_COLORS = [
+  {v:"#4F8EF7",bg:"rgba(79,142,247,0.15)"},{v:"#7C3AED",bg:"rgba(124,58,237,0.15)"},
+  {v:"#F5A623",bg:"rgba(245,166,35,0.15)"},{v:"#22C55E",bg:"rgba(34,197,94,0.15)"},
+  {v:"#EF4444",bg:"rgba(239,68,68,0.15)"},{v:"#EC4899",bg:"rgba(236,72,153,0.15)"},
+  {v:"#06B6D4",bg:"rgba(6,182,212,0.15)"},{v:"#F97316",bg:"rgba(249,115,22,0.15)"},
+];
+const TEXT_COLORS = ["#E8EAF0","#4F8EF7","#22C55E","#F5A623","#EF4444","#EC4899","#06B6D4","#F97316","#A78BFA","#000000"];
+const FONT_SIZES  = ["12px","14px","16px","18px","22px","28px","36px"];
+
+// ─── DB ────────────────────────────────────────────────────────────────────
+const BACKGROUNDS = [
+  {label:"داكن",    value:"#0A0C14", card:"#181C2E", border:"#252840"},
+  {label:"أزرق داكن", value:"#0D1B2A", card:"#1B2A3E", border:"#1E3A5F"},
+  {label:"بنفسجي", value:"#0F0A1E", card:"#1A1030", border:"#2D1B69"},
+  {label:"أخضر داكن",value:"#0A1A0F", card:"#0F2518", border:"#1A4D2E"},
+  {label:"بني داكن",value:"#1A0F0A", card:"#2A1A10", border:"#4D2E1A"},
+  {label:"رمادي",  value:"#111827", card:"#1F2937", border:"#374151"},
+  {label:"فاتح",   value:"#F1F5F9", card:"#FFFFFF", border:"#E2E8F0"},
+  {label:"بيج",    value:"#FAF7F2", card:"#FFFFFF", border:"#E8DFD0"},
+];
+
+const DB = {
+  nextId: 10,
+  sections: [
+    {id:1,title:"📚 الدروس العلمية",content_html:"",parent_id:null,color:"#4F8EF7",order:0,files:[],links:[],article_num:"1",article_to:"50"},
+    {id:2,title:"🔬 الفيزياء",       content_html:"",parent_id:1,   color:"#7C3AED",order:0,files:[],links:[],article_num:"1",article_to:"20"},
+    {id:3,title:"⚗️ الكيمياء",      content_html:"",parent_id:1,   color:"#22C55E",order:1,files:[],links:[],article_num:"21",article_to:"40"},
+    {id:4,title:"الحركة والسرعة",   content_html:"<p>الحركة هي <strong>تغيير موضع الجسم</strong> بمرور الوقت.</p><p style='color:#4F8EF7'>السرعة = المسافة ÷ الزمن</p>",parent_id:2,color:"#F5A623",order:0,files:[],links:[],article_num:"5",article_to:""},
+    {id:5,title:"🌍 الجغرافيا",      content_html:"",parent_id:null,color:"#22C55E",order:1,files:[],links:[],article_num:"51",article_to:"100"},
+    {id:6,title:"القارات السبع",     content_html:"<p>القارات السبع هي: <em>آسيا، أفريقيا، أمريكا الشمالية، أمريكا الجنوبية، أنتاركتيكا، أوروبا، وأستراليا.</em></p>",parent_id:5,color:"#06B6D4",order:0,files:[],links:[],article_num:"51",article_to:"60"},
+    {id:7,title:"📖 الأدب العربي",   content_html:"",parent_id:null,color:"#EC4899",order:2,files:[],links:[],article_num:"101",article_to:"150"},
+    {id:8,title:"الشعر الجاهلي",    content_html:"<p>الشعر الجاهلي هو الشعر العربي الذي نُظم <u>قبل ظهور الإسلام</u>.</p>",parent_id:7,color:"#F97316",order:0,files:[],links:[],article_num:"101",article_to:"115"},
+    {id:9,title:"النثر الفني",       content_html:"<p>النثر الفني هو أسلوب كتابي يعتمد على <strong>الصور البلاغية</strong> والأسلوب المنمق.</p>",parent_id:7,color:"#EF4444",order:1,files:[],links:[],article_num:"116",article_to:"130"},
+  ],
+  getRoots:    ()    => [...DB.sections.filter(s=>s.parent_id===null)].sort((a,b)=>(a.order||0)-(b.order||0)),
+  getChildren: (pid) => [...DB.sections.filter(s=>s.parent_id===pid)].sort((a,b)=>(a.order||0)-(b.order||0)),
+  getById:     (id)  => DB.sections.find(s=>s.id===id),
+  hasChildren: (id)  => DB.sections.some(s=>s.parent_id===id),
+  hasContent:  (item)=> !!(item.content_html||item.files?.length||item.links?.length),
+  countAll:    ()    => DB.sections.length,
+  countContent:()    => DB.sections.filter(s=>DB.hasContent(s)).length,
+  countRoots:  ()    => DB.sections.filter(s=>s.parent_id===null).length,
+  insert: (data) => { const item={...data,id:DB.nextId++,files:data.files||[],links:data.links||[],article_num:data.article_num||"",article_to:data.article_to||""}; DB.sections.push(item); return item; },
+  update: (id,data) => { const i=DB.sections.findIndex(s=>s.id===id); if(i!==-1) DB.sections[i]={...DB.sections[i],...data}; },
+  delete: (id) => { DB.getChildren(id).forEach(c=>DB.delete(c.id)); DB.sections=DB.sections.filter(s=>s.id!==id); },
+  clone: (id,pid) => {
+    const orig=DB.getById(id); if(!orig) return;
+    const ni=DB.insert({...orig,id:undefined,parent_id:pid,title:orig.title+" (نسخة)",order:(orig.order||0)+100,files:[...(orig.files||[])],links:[...(orig.links||[])]});
+    DB.getChildren(id).forEach(c=>DB.clone(c.id,ni.id));
+  },
+  search: (q) => { const lq=q.toLowerCase(); return DB.sections.filter(s=>s.title.toLowerCase().includes(lq)||(s.content_html||"").toLowerCase().includes(lq)); },
+  exportJSON: () => JSON.stringify({sections:DB.sections.map(s=>({...s,files:s.files?.map(f=>({...f,dataUrl:f.dataUrl?'[base64]':null}))}))},null,2),
+};
+
+function getCM(v){ return SEC_COLORS.find(c=>c.v===v)||SEC_COLORS[0]; }
+function countDesc(id){ let n=0; DB.getChildren(id).forEach(c=>{n++;n+=countDesc(c.id);}); return n; }
+function getPath(id){ const p=[]; let cur=DB.getById(id); while(cur){p.unshift(cur.title);cur=cur.parent_id?DB.getById(cur.parent_id):null;} return p.join(" ‹ "); }
+function stripHtml(h){ const d=document.createElement("div"); d.innerHTML=h; return d.textContent||""; }
+
+// ─── CSS ───────────────────────────────────────────────────────────────────
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Cairo',sans-serif;background:#0A0C14;color:#E8EAF0;direction:rtl;}
+  ::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:#0A0C14;}::-webkit-scrollbar-thumb{background:#252840;border-radius:2px;}
+  .app{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:#0A0C14;}
+
+  /* Topbar */
+  .topbar{background:#0D1020;padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #252840;flex-shrink:0;}
+  .tb-back{width:34px;height:34px;border-radius:50%;background:#181C2E;border:none;color:#E8EAF0;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+  .tb-back:hover{background:#4F8EF7;}
+  .tb-title{flex:1;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tb-actions{display:flex;gap:6px;}
+  .tb-btn{width:34px;height:34px;border-radius:50%;background:#181C2E;border:none;color:#E8EAF0;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+  .tb-btn:hover{background:#4F8EF7;} .tb-btn.red:hover{background:#EF4444;}
+
+  /* Breadcrumb */
+  .bc{display:flex;gap:3px;align-items:center;padding:6px 14px;background:#0D1020;font-size:11px;flex-wrap:wrap;flex-shrink:0;border-bottom:1px solid #252840;}
+  .bc-i{cursor:pointer;color:#4F8EF7;} .bc-i:hover{color:#fff;} .bc-c{color:#6B7280;}
+
+  /* Search */
+  .sbar{padding:9px 12px;background:#0D1020;border-bottom:1px solid #252840;flex-shrink:0;}
+  .sinput{width:100%;background:#181C2E;border:1.5px solid #252840;border-radius:24px;padding:8px 16px 8px 34px;color:#E8EAF0;font-size:14px;font-family:'Cairo',sans-serif;outline:none;transition:.2s;direction:rtl;}
+  .sinput:focus{border-color:#4F8EF7;} .sinput::placeholder{color:#6B7280;}
+  .swrap{position:relative;} .sicon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#6B7280;font-size:13px;pointer-events:none;}
+
+  /* Screen */
+  .screen{flex:1;overflow-y:auto;padding:12px;}
+  .pb-fab{padding-bottom:76px;}
+
+  /* Stats */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:11px;}
+  .stat-card{background:#181C2E;border-radius:13px;padding:12px 8px;text-align:center;border:1px solid #252840;}
+  .stat-num{font-size:24px;font-weight:900;line-height:1;} .stat-lbl{font-size:10px;color:#6B7280;margin-top:3px;}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,rgba(79,142,247,.12),rgba(124,58,237,.12));border-radius:15px;padding:16px;margin-bottom:11px;border:1px solid rgba(79,142,247,.2);text-align:center;}
+  .hero-t{font-size:18px;font-weight:900;color:#fff;margin-bottom:2px;} .hero-s{font-size:12px;color:#6B7280;}
+
+  /* Card */
+  .card{background:#181C2E;border-radius:14px;padding:11px;margin-bottom:8px;border:1px solid #252840;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:10px;}
+  .ci{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .cinfo{flex:1;min-width:0;} .ctitle{font-size:14px;font-weight:700;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cmeta{font-size:10px;color:#6B7280;display:flex;gap:5px;flex-wrap:wrap;}
+  /* Three-dot menu */
+  .cact{flex-shrink:0;position:relative;}
+  .three-dot{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid #252840;color:#9CA3AF;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;line-height:1;padding-bottom:4px;}
+  .three-dot:hover{background:rgba(79,142,247,.15);color:#4F8EF7;border-color:#4F8EF7;}
+  .ctx-menu{position:absolute;left:0;top:38px;background:#1E2235;border:1px solid #2E3347;border-radius:14px;padding:6px;min-width:175px;z-index:500;box-shadow:0 16px 40px rgba(0,0,0,.7);animation:menuIn .15s ease;}
+  @keyframes menuIn{from{opacity:0;transform:scale(.93) translateY(-6px);}to{opacity:1;transform:scale(1) translateY(0);}}
+  .ctx-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-family:'Cairo',sans-serif;color:#E8EAF0;transition:.15s;border:none;background:none;width:100%;text-align:right;direction:rtl;}
+  .ctx-item:hover{background:rgba(79,142,247,.12);color:#4F8EF7;}
+  .ctx-item.danger{color:#EF4444;}
+  .ctx-item.danger:hover{background:rgba(239,68,68,.12);}
+  .ctx-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .ctx-sep{height:1px;background:#2E3347;margin:4px 2px;}
+  .badge{padding:2px 6px;border-radius:20px;font-size:10px;}
+  .badge.b{background:rgba(79,142,247,.15);color:#4F8EF7;}
+  .badge.g{background:rgba(245,166,35,.15);color:#F5A623;}
+  .art-num{font-size:10px;color:#9CA3AF;margin-bottom:3px;font-weight:600;direction:rtl;letter-spacing:.3px;}
+
+  /* FAB */
+  .fab{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);padding:0 20px;height:46px;border-radius:23px;background:linear-gradient(135deg,#4F8EF7,#7C3AED);border:none;color:#fff;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(79,142,247,.4);display:flex;align-items:center;gap:7px;transition:.2s;z-index:100;}
+  .fab:hover{transform:translateX(-50%) translateY(-2px);}
+
+  /* Empty */
+  .empty{text-align:center;padding:44px 20px;color:#6B7280;}
+  .ei{font-size:48px;margin-bottom:11px;} .et{font-size:16px;font-weight:700;color:#E8EAF0;margin-bottom:4px;} .es{font-size:13px;line-height:1.6;}
+
+  /* ── Rich Text Editor ── */
+  .rte-wrap{border:1.5px solid #252840;border-radius:13px;overflow:hidden;background:#181C2E;margin-bottom:4px;}
+  .rte-wrap:focus-within{border-color:#4F8EF7;}
+
+  .rte-toolbar{display:flex;flex-wrap:wrap;gap:2px;padding:7px 8px;border-bottom:1px solid #252840;background:#0D1020;}
+  .rte-sep{width:1px;height:22px;background:#252840;margin:0 3px;align-self:center;flex-shrink:0;}
+
+  .rt{width:28px;height:28px;border-radius:7px;border:none;background:transparent;color:#9CA3AF;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;font-family:'Cairo',sans-serif;font-weight:700;flex-shrink:0;}
+  .rt:hover{background:rgba(79,142,247,.15);color:#4F8EF7;}
+  .rt.on{background:rgba(79,142,247,.2);color:#4F8EF7;}
+  .rt.wide{width:auto;padding:0 8px;font-size:11px;}
+
+  .rte-select{background:#181C2E;border:1px solid #252840;border-radius:7px;color:#E8EAF0;font-size:11px;font-family:'Cairo',sans-serif;padding:2px 5px;cursor:pointer;outline:none;height:28px;}
+  .rte-select:focus{border-color:#4F8EF7;}
+
+  .rte-colors{display:flex;gap:3px;align-items:center;flex-wrap:wrap;}
+  .rte-cdot{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s;flex-shrink:0;}
+  .rte-cdot:hover{transform:scale(1.2);}
+  .rte-cdot.on{border-color:#fff;}
+
+  .rte-body{min-height:130px;max-height:280px;overflow-y:auto;padding:12px 14px;outline:none;font-family:'Cairo',sans-serif;font-size:14px;line-height:1.8;color:#E8EAF0;direction:rtl;text-align:right;}
+  .rte-body:empty:before{content:attr(data-placeholder);color:#6B7280;pointer-events:none;}
+  .rte-body p{margin:0;} .rte-body ul,.rte-body ol{padding-right:20px;} .rte-body li{margin-bottom:2px;}
+  .rte-body a{color:#4F8EF7;text-decoration:underline;}
+  .rte-body blockquote{border-right:3px solid #4F8EF7;padding-right:12px;margin:8px 0;color:#9CA3AF;}
+
+  /* ── Content viewer ── */
+  .cv{background:#181C2E;border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid #252840;}
+  .cv-lbl{font-size:10px;font-weight:700;color:#6B7280;letter-spacing:1px;margin-bottom:9px;display:flex;align-items:center;gap:5px;}
+  .cv-html{font-size:14px;line-height:1.9;direction:rtl;} .cv-html p{margin:0 0 4px;} .cv-html ul,.cv-html ol{padding-right:18px;} .cv-html a{color:#4F8EF7;}
+  .cv-html blockquote{border-right:3px solid #4F8EF7;padding-right:12px;margin:6px 0;color:#9CA3AF;}
+
+  /* Files grid */
+  .files-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px;}
+  .file-thumb{border-radius:10px;overflow:hidden;border:1px solid #252840;background:#0D1020;position:relative;}
+  .file-thumb img{width:100%;height:100px;object-fit:cover;display:block;}
+  .file-thumb .ft-lbl{padding:6px 8px;font-size:11px;color:#9CA3AF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .file-thumb .ft-del{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:rgba(239,68,68,.8);border:none;color:#fff;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+  .audio-card{background:#0D1020;border-radius:10px;padding:10px 12px;border:1px solid #252840;margin-bottom:6px;}
+  .audio-title{font-size:12px;color:#9CA3AF;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+  .audio-del{background:none;border:none;color:#EF4444;cursor:pointer;font-size:14px;}
+
+  .pdf-card{display:flex;align-items:center;gap:10px;background:#0D1020;border-radius:10px;padding:10px 12px;border:1px solid #252840;margin-bottom:6px;}
+  .pdf-icon{font-size:24px;flex-shrink:0;} .pdf-name{flex:1;font-size:12px;color:#E8EAF0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pdf-del{background:none;border:none;color:#EF4444;cursor:pointer;font-size:14px;flex-shrink:0;}
+
+  .link-card{display:flex;align-items:center;gap:8px;background:#0D1020;border-radius:10px;padding:9px 12px;border:1px solid #252840;margin-bottom:6px;}
+  .link-icon{font-size:16px;flex-shrink:0;} .link-url{flex:1;font-size:12px;color:#4F8EF7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .link-del{background:none;border:none;color:#EF4444;cursor:pointer;font-size:14px;flex-shrink:0;}
+
+  /* Add file row */
+  .add-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .add-btn{display:flex;align-items:center;gap:5px;padding:7px 12px;background:#181C2E;border:1.5px dashed #252840;border-radius:10px;cursor:pointer;color:#6B7280;font-size:12px;font-family:'Cairo',sans-serif;transition:.2s;}
+  .add-btn:hover{border-color:#4F8EF7;color:#4F8EF7;} .add-btn input{display:none;}
+
+  /* Link input */
+  .link-input-row{display:flex;gap:6px;margin-top:8px;}
+  .link-input{flex:1;background:#181C2E;border:1.5px solid #252840;border-radius:10px;padding:8px 12px;color:#E8EAF0;font-size:13px;font-family:'Cairo',sans-serif;outline:none;direction:ltr;}
+  .link-input:focus{border-color:#4F8EF7;} .link-input::placeholder{color:#6B7280;}
+  .link-add-btn{padding:0 14px;background:#4F8EF7;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap;}
+
+  /* Section color in editor */
+  .crow{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;}
+  .cdot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:.2s;display:flex;align-items:center;justify-content:center;font-size:11px;}
+  .cdot.on{border-color:#fff;}
+
+  /* Form */
+  .fg{margin-bottom:13px;} .fl{font-size:12px;font-weight:600;color:#6B7280;margin-bottom:6px;display:block;}
+  .fi{width:100%;background:#181C2E;border:1.5px solid #252840;border-radius:12px;padding:10px 13px;color:#E8EAF0;font-size:14px;font-family:'Cairo',sans-serif;outline:none;transition:.2s;direction:rtl;}
+  .fi:focus{border-color:#4F8EF7;} .fi::placeholder{color:#6B7280;}
+
+  /* Buttons */
+  .bsave{width:100%;padding:12px;background:linear-gradient(135deg,#4F8EF7,#7C3AED);border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-top:6px;transition:.2s;}
+  .bsave:hover{opacity:.9;}
+  .boutl{width:100%;padding:10px;background:rgba(79,142,247,.08);border:1.5px solid #4F8EF7;border-radius:13px;color:#4F8EF7;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-top:6px;transition:.2s;}
+  .boutl:hover{background:rgba(79,142,247,.15);}
+  .bdang{width:100%;padding:10px;background:rgba(239,68,68,.08);border:1.5px solid #EF4444;border-radius:13px;color:#EF4444;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-top:6px;transition:.2s;}
+  .bdang:hover{background:rgba(239,68,68,.18);}
+  .fsel{color:#22C55E;font-weight:600;}
+
+  /* Bottom nav */
+  .bnav{background:#0D1020;border-top:1px solid #252840;display:flex;flex-shrink:0;}
+  .nb{flex:1;padding:8px 4px;border:none;background:none;color:#6B7280;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.2s;}
+  .nb.on{color:#4F8EF7;} .nb-i{font-size:18px;}
+
+  /* Tree */
+  .tree-node{padding:6px 0;cursor:pointer;}
+  .tree-row{display:flex;align-items:center;gap:7px;}
+  .tree-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .tree-lbl{font-size:13px;font-weight:600;flex:1;}
+  .tree-ch{color:#6B7280;font-size:11px;}
+  .tree-kids{padding-right:16px;border-right:1px dashed #252840;margin-right:4px;}
+  .tcb{font-size:10px;color:#F5A623;background:rgba(245,166,35,.1);padding:1px 5px;border-radius:8px;}
+
+  /* Search results */
+  .sr{background:#181C2E;border-radius:12px;padding:10px;margin-bottom:7px;border:1px solid #252840;cursor:pointer;transition:.2s;}
+  .sr:hover{border-color:#4F8EF7;} .sr-t{font-size:14px;font-weight:700;margin-bottom:2px;} .sr-p{font-size:11px;color:#6B7280;} .sr-s{font-size:11px;color:#6B7280;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hl{background:rgba(245,166,35,.25);color:#F5A623;border-radius:3px;padding:0 2px;}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .modal{background:#13162B;border-radius:18px;width:100%;max-width:440px;padding:20px;border:1px solid #252840;max-height:80vh;overflow-y:auto;}
+  .modal-t{font-size:16px;font-weight:700;margin-bottom:14px;text-align:center;} .mcls{float:left;background:none;border:none;color:#6B7280;font-size:22px;cursor:pointer;}
+
+  /* section divider */
+  .sdiv{font-size:11px;font-weight:700;color:#6B7280;letter-spacing:1px;margin:14px 0 7px;display:flex;align-items:center;gap:8px;}
+  .sdiv::after{content:'';flex:1;height:1px;background:#252840;}
+
+  /* ═══ RESPONSIVE ═══ */
+  .app-shell{flex:1;display:flex;overflow:hidden;}
+  .app-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+  /* Desktop Sidebar */
+  .dsk-sidebar{display:none;flex-direction:column;background:#0D1020;border-left:1px solid #252840;flex-shrink:0;}
+  .dsk-logo{padding:18px 20px;font-size:20px;font-weight:900;color:#4F8EF7;border-bottom:1px solid #252840;}
+  .dsk-logo em{color:#E8EAF0;font-style:normal;}
+  .dsk-nav-btn{display:flex;align-items:center;gap:12px;padding:11px 20px;cursor:pointer;font-size:14px;font-family:'Cairo',sans-serif;color:#6B7280;background:none;border:none;width:100%;text-align:right;direction:rtl;transition:.2s;}
+  .dsk-nav-btn:hover{background:rgba(79,142,247,.08);color:#E8EAF0;}
+  .dsk-nav-btn.active{background:rgba(79,142,247,.14);color:#4F8EF7;font-weight:700;border-right:3px solid #4F8EF7;}
+  .dsk-nav-icon{font-size:18px;width:22px;text-align:center;}
+  .dsk-divider{height:1px;background:#252840;margin:8px 14px;}
+  .dsk-bottom{padding:12px;margin-top:auto;}
+  .dsk-action{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-size:13px;font-family:'Cairo',sans-serif;color:#6B7280;background:none;border:none;width:100%;text-align:right;direction:rtl;border-radius:10px;transition:.2s;}
+  .dsk-action:hover{background:rgba(255,255,255,.05);color:#E8EAF0;}
+
+  /* Cards grid */
+  .cards-grid{display:grid;grid-template-columns:1fr;gap:8px;}
+
+  /* MOBILE */
+  @media(max-width:767px){
+    .dsk-sidebar{display:none!important;}
+    .app-shell{flex-direction:column;}
+    .bnav{display:flex!important;}
+    .fab{bottom:62px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;}
+  }
+  /* TABLET */
+  @media(min-width:768px){
+    .dsk-sidebar{display:flex!important;width:200px;}
+    .bnav{display:none!important;}
+    .cards-grid{grid-template-columns:repeat(2,1fr)!important;}
+    .fab{bottom:20px!important;right:20px!important;left:auto!important;transform:none!important;}
+    .screen{padding:16px 18px!important;}
+  }
+  /* DESKTOP */
+  @media(min-width:1100px){
+    .dsk-sidebar{width:230px!important;}
+    .cards-grid{grid-template-columns:repeat(3,1fr)!important;}
+    .screen{padding:20px 26px!important;}
+    .hero-t{font-size:22px!important;}
+    .stat-num{font-size:28px!important;}
+    .fab{bottom:28px!important;right:28px!important;}
+  }
+  /* LARGE DESKTOP */
+  @media(min-width:1440px){
+    .dsk-sidebar{width:260px!important;}
+    .cards-grid{grid-template-columns:repeat(4,1fr)!important;}
+    .screen{padding:24px 32px!important;}
+  }
+`;
+
+// ─── Rich Text Editor Component ────────────────────────────────────────────
+function RichEditor({ value, onChange }) {
+  const ref = useRef(null);
+  const [activeFormats, setActiveFormats] = useState({});
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const savedRange = useRef(null);
+
+  useEffect(() => {
+    if (ref.current && ref.current.innerHTML !== value) {
+      ref.current.innerHTML = value || "";
+    }
+  }, []); // only on mount
+
+  const saveRange = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) savedRange.current = sel.getRangeAt(0).cloneRange();
+  };
+
+  const restoreRange = () => {
+    const sel = window.getSelection();
+    if (savedRange.current && sel) { sel.removeAllRanges(); sel.addRange(savedRange.current); }
+  };
+
+  const exec = (cmd, val=null) => {
+    ref.current?.focus();
+    restoreRange();
+    document.execCommand(cmd, false, val);
+    onChange(ref.current?.innerHTML || "");
+    updateFormats();
+  };
+
+  const updateFormats = () => {
+    setActiveFormats({
+      bold:      document.queryCommandState("bold"),
+      italic:    document.queryCommandState("italic"),
+      underline: document.queryCommandState("underline"),
+      strikethrough: document.queryCommandState("strikeThrough"),
+      justifyRight:  document.queryCommandState("justifyRight"),
+      justifyCenter: document.queryCommandState("justifyCenter"),
+      justifyLeft:   document.queryCommandState("justifyLeft"),
+      insertUnorderedList: document.queryCommandState("insertUnorderedList"),
+      insertOrderedList:   document.queryCommandState("insertOrderedList"),
+    });
+  };
+
+  const handleInput = () => { onChange(ref.current?.innerHTML || ""); updateFormats(); };
+  const handleKeyUp = () => updateFormats();
+  const handleMouseUp = () => { saveRange(); updateFormats(); };
+
+  const applyFontSize = (size) => { exec("fontSize", "7"); const els=ref.current?.querySelectorAll('font[size="7"]'); els?.forEach(el=>{el.removeAttribute("size");el.style.fontSize=size;}); onChange(ref.current?.innerHTML||""); };
+  const applyColor = (color) => { exec("foreColor", color); setShowColorPicker(false); };
+  const insertLink = () => {
+    const url = prompt("أدخل الرابط:");
+    if (url) exec("createLink", url.startsWith("http") ? url : "https://"+url);
+  };
+  const insertBlockquote = () => {
+    restoreRange();
+    document.execCommand("formatBlock", false, "blockquote");
+    onChange(ref.current?.innerHTML || "");
+  };
+
+  const T = ({cmd, val=null, label, title, wide=false, children}) => (
+    <button className={`rt${wide?" wide":""}${activeFormats[cmd]?" on":""}`} title={title||label}
+      onMouseDown={e=>{e.preventDefault();saveRange();exec(cmd,val);}}>
+      {children||label}
+    </button>
+  );
+
+  return (
+    <div className="rte-wrap">
+      <div className="rte-toolbar">
+        {/* Text style */}
+        <T cmd="bold"          title="عريض"><b>ب</b></T>
+        <T cmd="italic"        title="مائل"><i>م</i></T>
+        <T cmd="underline"     title="تحته خط"><u>خ</u></T>
+        <T cmd="strikeThrough" title="يتوسطه خط"><s>ش</s></T>
+        <div className="rte-sep"/>
+
+        {/* Font size */}
+        <select className="rte-select" title="حجم الخط"
+          onMouseDown={e=>saveRange()}
+          onChange={e=>{applyFontSize(e.target.value);e.target.value="";}}>
+          <option value="">حجم</option>
+          {FONT_SIZES.map(s=><option key={s} value={s}>{s}</option>)}
+        </select>
+        <div className="rte-sep"/>
+
+        {/* Alignment */}
+        <T cmd="justifyRight"  title="محاذاة يمين">⇒</T>
+        <T cmd="justifyCenter" title="توسيط">⟺</T>
+        <T cmd="justifyLeft"   title="محاذاة يسار">⇐</T>
+        <div className="rte-sep"/>
+
+        {/* Lists */}
+        <T cmd="insertUnorderedList" title="قائمة نقطية">• ≡</T>
+        <T cmd="insertOrderedList"   title="قائمة مرقمة">1 ≡</T>
+        <div className="rte-sep"/>
+
+        {/* Color picker toggle */}
+        <button className="rt" title="لون النص"
+          onMouseDown={e=>{e.preventDefault();saveRange();setShowColorPicker(p=>!p);}}>
+          🎨
+        </button>
+        <div className="rte-sep"/>
+
+        {/* More */}
+        <button className="rt" title="رابط"      onMouseDown={e=>{e.preventDefault();saveRange();insertLink();}}>🔗</button>
+        <button className="rt" title="اقتباس"    onMouseDown={e=>{e.preventDefault();insertBlockquote();}}>❝</button>
+        <T cmd="removeFormat" title="مسح التنسيق">✕</T>
+      </div>
+
+      {/* Color row */}
+      {showColorPicker && (
+        <div style={{padding:"8px 10px",borderBottom:"1px solid #252840",background:"#0D1020",display:"flex",gap:5,flexWrap:"wrap",alignItems:"center"}}>
+          <span style={{fontSize:11,color:"#6B7280",marginLeft:4}}>لون النص:</span>
+          {TEXT_COLORS.map(col=>(
+            <div key={col} className="rte-cdot" style={{background:col,border:col==="#E8EAF0"?"2px solid #252840":"2px solid transparent"}}
+              onMouseDown={e=>{e.preventDefault();applyColor(col);}}/>
+          ))}
+        </div>
+      )}
+
+      <div ref={ref} className="rte-body" contentEditable suppressContentEditableWarning
+        data-placeholder="اكتب المحتوى هنا... حدد النص لتطبيق التنسيق"
+        onInput={handleInput} onKeyUp={handleKeyUp} onMouseUp={handleMouseUp} onBlur={saveRange}
+        dir="rtl"/>
+    </div>
+  );
+}
+
+// ─── Tree Component ────────────────────────────────────────────────────────
+function TreeNode({ item, onGo, depth=0 }) {
+  const [open,setOpen]=useState(depth<2);
+  const ch=DB.getChildren(item.id);
+  const cm=getCM(item.color);
+  return(
+    <div>
+      <div className="tree-node" onClick={()=>ch.length?setOpen(o=>!o):onGo(item)}>
+        <div className="tree-row">
+          <div className="tree-dot" style={{background:cm.v}}/>
+          <span className="tree-lbl">{item.title}</span>
+          {DB.hasContent(item)&&<span className="tcb">محتوى</span>}
+          {ch.length>0&&<span className="tree-ch">{open?"▴":"▾"}</span>}
+        </div>
+      </div>
+      {open&&ch.length>0&&(
+        <div className="tree-kids">
+          {ch.map(c=><TreeNode key={c.id} item={c} onGo={onGo} depth={depth+1}/>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Main App ──────────────────────────────────────────────────────────────
+function App() {
+  const [tab,setTab]       = useState("home");
+  const [screen,setScreen] = useState("home");
+  const [stack,setStack]   = useState([]);
+  const [edit,setEdit]     = useState(null);
+  const [searchQ,setQ]     = useState("");
+  const [exMod,setExMod]   = useState(false);
+  const [linkInput,setLinkInput] = useState("");
+  const [openMenuId,setOpenMenuId] = useState(null);
+  const [bgTheme,setBgTheme] = useState(BACKGROUNDS[0]);
+  const [bgMod,setBgMod] = useState(false);
+  const [,re] = useState(0);
+  const refresh = () => re(n=>n+1);
+  const isLight = bgTheme.value==="#F1F5F9"||bgTheme.value==="#FAF7F2";
+  const textColor = isLight?"#1a1a1a":"#E8EAF0";
+  const mutedColor = isLight?"#6B7280":"#6B7280";
+
+  // Close menu on outside click
+  useEffect(()=>{
+    const h=(e)=>{ if(!e.target.closest('.cact')) setOpenMenuId(null); };
+    document.addEventListener('mousedown',h);
+    return()=>document.removeEventListener('mousedown',h);
+  },[]);
+
+  const curId   = stack[stack.length-1]??null;
+  const curItem = curId?DB.getById(curId):null;
+
+  const navigate   = (id) => { setStack(p=>[...p,id]); setScreen("section"); setTab("home"); };
+  const goBack     = () => {
+    if(screen==="editor"||screen==="content"){ setScreen(stack.length>0?"section":"home"); return; }
+    const ns=stack.slice(0,-1); setStack(ns); setScreen(ns.length===0?"home":"section");
+  };
+  const openContent = (item) => { setStack(p=>[...p,item.id]); setScreen("content"); };
+  const openEditor  = (item=null,pid=null) => {
+    setEdit(item?{...item,files:[...(item.files||[])],links:[...(item.links||[])]}
+      :{title:"",content_html:"",parent_id:pid,color:SEC_COLORS[0].v,order:0,files:[],links:[],article_num:"",article_to:""});
+    setScreen("editor");
+  };
+
+  const handleSave = () => {
+    if(!edit.title.trim()){alert("الرجاء إدخال العنوان");return;}
+    if(edit.id) DB.update(edit.id,edit); else DB.insert(edit);
+    refresh(); goBack();
+  };
+  const handleDelete = (id,back=true) => {
+    const n=countDesc(id);
+    if(!confirm(n>0?`سيتم حذف ${n+1} عنصر. متأكد؟`:"حذف هذا القسم؟"))return;
+    DB.delete(id); refresh(); if(back)goBack();
+  };
+  const moveItem = (id,dir) => {
+    const item=DB.getById(id);
+    const sibs=item.parent_id?DB.getChildren(item.parent_id):DB.getRoots();
+    const idx=sibs.findIndex(s=>s.id===id); const si=idx+dir;
+    if(si<0||si>=sibs.length)return;
+    const tmp=sibs[idx].order; sibs[idx].order=sibs[si].order; sibs[si].order=tmp; refresh();
+  };
+  const doExport = () => {
+    const b=new Blob([DB.exportJSON()],{type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="sections.json"; a.click();
+  };
+
+  // File helpers for editor
+  const readFile = (file, type) => new Promise(resolve => {
+    const r=new FileReader(); r.onload=e=>resolve(e.target.result); r.readAsDataURL(file);
+  });
+  const addFiles = async (fileList, type) => {
+    const newFiles = [];
+    for(const f of Array.from(fileList)){
+      const dataUrl = await readFile(f, type);
+      newFiles.push({id:Date.now()+Math.random(),name:f.name,type,dataUrl});
+    }
+    setEdit(p=>({...p,files:[...(p.files||[]),...newFiles]}));
+  };
+  const removeFile = (fid) => setEdit(p=>({...p,files:p.files.filter(f=>f.id!==fid)}));
+  const addLink = () => {
+    const url = linkInput.trim(); if(!url)return;
+    const full = url.startsWith("http")?url:"https://"+url;
+    setEdit(p=>({...p,links:[...(p.links||[]),{id:Date.now(),url:full}]}));
+    setLinkInput("");
+  };
+  const removeLink = (lid) => setEdit(p=>({...p,links:p.links.filter(l=>l.id!==lid)}));
+
+  const getBc = () => {
+    const c=[{id:null,title:"الرئيسية"}];
+    for(const id of stack.slice(0,-1)){const it=DB.getById(id);if(it)c.push({id,title:it.title});}
+    return c;
+  };
+
+  // ── Card ──
+  const renderCard = (item) => {
+    const cm=getCM(item.color);
+    const ch=DB.getChildren(item.id);
+    return(
+      <div key={item.id} className="card"
+        style={{background:bgTheme.card,borderColor:bgTheme.border}}
+        onMouseEnter={e=>e.currentTarget.style.borderColor=item.color}
+        onMouseLeave={e=>e.currentTarget.style.borderColor=bgTheme.border}
+        onClick={()=>DB.hasChildren(item.id)?navigate(item.id):openContent(item)}>
+        <div className="ci" style={{background:cm.bg}}>{item.title.match(/^\p{Emoji}/u)?.[0]||"📄"}</div>
+        <div className="cinfo">
+          <div className="ctitle" style={{color:item.color}}>{item.title.replace(/^\p{Emoji}\s*/u,"")}</div>
+          {(item.article_num||item.article_to)&&(
+            <div className="art-num" style={{color:isLight?"#888":"#9CA3AF"}}>
+              {item.article_num&&item.article_to
+                ? `م ${item.article_num} - ${item.article_to}`
+                : item.article_num
+                  ? `م ${item.article_num}`
+                  : `م ${item.article_to}`
+              }
+            </div>
+          )}
+          <div className="cmeta">
+            {ch.length>0&&<span className="badge b">{ch.length} أقسام</span>}
+            {DB.hasContent(item)&&<span className="badge g">محتوى</span>}
+            {(item.files?.length||0)>0&&<span className="badge" style={{background:"rgba(6,182,212,.15)",color:"#06B6D4"}}>{item.files.length} ملف</span>}
+            {(item.links?.length||0)>0&&<span className="badge" style={{background:"rgba(124,58,237,.15)",color:"#A78BFA"}}>{item.links.length} رابط</span>}
+          </div>
+        </div>
+        <div className="cact" onClick={e=>e.stopPropagation()}>
+          <button className="three-dot" onClick={e=>{e.stopPropagation();setOpenMenuId(openMenuId===item.id?null:item.id);}}>⋮</button>
+          {openMenuId===item.id&&(
+            <div className="ctx-menu" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+              <button className="ctx-item" onClick={()=>{setOpenMenuId(null);DB.hasChildren(item.id)?navigate(item.id):openContent(item);}}>
+                <span className="ctx-icon" style={{background:"rgba(79,142,247,.15)"}}>📂</span> فتح
+              </button>
+              <button className="ctx-item" onClick={()=>{setOpenMenuId(null);openEditor(item);}}>
+                <span className="ctx-icon" style={{background:"rgba(34,197,94,.15)"}}>✏️</span> تعديل
+              </button>
+              <div className="ctx-sep"/>
+              <button className="ctx-item" onClick={()=>{setOpenMenuId(null);moveItem(item.id,-1);}}>
+                <span className="ctx-icon" style={{background:"rgba(255,255,255,.06)"}}>↑</span> تحريك لأعلى
+              </button>
+              <button className="ctx-item" onClick={()=>{setOpenMenuId(null);moveItem(item.id,1);}}>
+                <span className="ctx-icon" style={{background:"rgba(255,255,255,.06)"}}>↓</span> تحريك لأسفل
+              </button>
+              <div className="ctx-sep"/>
+              <button className="ctx-item" onClick={()=>{setOpenMenuId(null);DB.clone(item.id,item.parent_id);refresh();}}>
+                <span className="ctx-icon" style={{background:"rgba(245,166,35,.15)"}}>⧉</span> نسخ القسم
+              </button>
+              <div className="ctx-sep"/>
+              <button className="ctx-item danger" onClick={()=>{setOpenMenuId(null);handleDelete(item.id,false);}}>
+                <span className="ctx-icon" style={{background:"rgba(239,68,68,.15)"}}>🗑</span> حذف
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Screens ──
+  const renderHome = () => {
+    const roots=DB.getRoots();
+    return(
+      <div className="screen pb-fab">
+
+
+        {roots.length===0
+          ?<div className="empty"><div className="ei">🗂️</div><div className="et">لا توجد أقسام</div><div className="es">اضغط + لإضافة قسم</div></div>
+          :<div className="cards-grid">{roots.map(renderCard)}</div>
+        }
+      </div>
+    );
+  };
+
+  const renderSection = () => {
+    const ch=DB.getChildren(curId);
+    return(
+      <div className="screen pb-fab">
+        {ch.length===0
+          ?<div className="empty"><div className="ei">📂</div><div className="et">لا توجد أقسام فرعية</div><div className="es">اضغط + للإضافة</div></div>
+          :<div className="cards-grid">{ch.map(renderCard)}</div>
+        }
+      </div>
+    );
+  };
+
+  const renderContent = () => {
+    const item=DB.getById(curId); if(!item)return null;
+    const imgs   = (item.files||[]).filter(f=>f.type==="image");
+    const audios = (item.files||[]).filter(f=>f.type==="audio");
+    const pdfs   = (item.files||[]).filter(f=>f.type==="pdf");
+    return(
+      <div className="screen">
+        {item.content_html && (
+          <div className="cv" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="cv-lbl">📝 النص</div>
+            <div className="cv-html" dangerouslySetInnerHTML={{__html:item.content_html}}/>
+          </div>
+        )}
+        {imgs.length>0&&(
+          <div className="cv" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="cv-lbl">🖼️ الصور ({imgs.length})</div>
+            <div className="files-grid">
+              {imgs.map(f=>(
+                <div key={f.id} className="file-thumb">
+                  <img src={f.dataUrl} alt={f.name}/>
+                  <div className="ft-lbl">{f.name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {audios.length>0&&(
+          <div className="cv" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="cv-lbl">🎵 الصوتيات ({audios.length})</div>
+            {audios.map(f=>(
+              <div key={f.id} className="audio-card">
+                <div className="audio-title"><span>{f.name}</span></div>
+                <audio controls src={f.dataUrl} style={{width:"100%"}}/>
+              </div>
+            ))}
+          </div>
+        )}
+        {pdfs.length>0&&(
+          <div className="cv" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="cv-lbl">📄 ملفات PDF ({pdfs.length})</div>
+            {pdfs.map(f=>(
+              <div key={f.id} className="pdf-card">
+                <div className="pdf-icon">📄</div>
+                <div className="pdf-name">{f.name}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {(item.links||[]).length>0&&(
+          <div className="cv" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="cv-lbl">🔗 الروابط ({item.links.length})</div>
+            {item.links.map(l=>(
+              <div key={l.id} className="link-card">
+                <div className="link-icon">🔗</div>
+                <a className="link-url" href={l.url} target="_blank" rel="noreferrer">{l.url}</a>
+              </div>
+            ))}
+          </div>
+        )}
+        {!DB.hasContent(item)&&<div className="empty"><div className="ei">📋</div><div className="et">لا يوجد محتوى</div><div className="es">اضغط ✏️ لإضافة محتوى</div></div>}
+      </div>
+    );
+  };
+
+  const renderEditor = () => {
+    if(!edit)return null;
+    const imgs   = (edit.files||[]).filter(f=>f.type==="image");
+    const audios = (edit.files||[]).filter(f=>f.type==="audio");
+    const pdfs   = (edit.files||[]).filter(f=>f.type==="pdf");
+    return(
+      <div className="screen">
+        {/* Title */}
+        <div className="fg">
+          <label className="fl">العنوان *</label>
+          <input className="fi" style={{background:bgTheme.value,color:textColor,borderColor:bgTheme.border}} placeholder="أدخل العنوان..." value={edit.title} onChange={e=>setEdit(p=>({...p,title:e.target.value}))}/>
+        </div>
+
+        {/* Color */}
+        <div className="fg">
+          <label className="fl">لون القسم</label>
+          <div className="crow">
+            {SEC_COLORS.map(col=>(
+              <div key={col.v} className={`cdot${edit.color===col.v?" on":""}`}
+                style={{background:col.v}} onClick={()=>setEdit(p=>({...p,color:col.v}))}>
+                {edit.color===col.v?"✓":""}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Rich Text */}
+        <div className="fg">
+          <label className="fl">🔢 رقم المادة القانونية</label>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <div style={{flex:1}}>
+              <label className="fl" style={{fontSize:11,marginBottom:4}}>من (رقم المادة)</label>
+              <input className="fi" placeholder="مثال: 120" value={edit.article_num||""}
+                onChange={e=>setEdit(p=>({...p,article_num:e.target.value}))}
+                style={{textAlign:"center",fontSize:16,fontWeight:700}}/>
+            </div>
+            <div style={{paddingTop:18,color:"#6B7280",fontSize:18,fontWeight:700}}>—</div>
+            <div style={{flex:1}}>
+              <label className="fl" style={{fontSize:11,marginBottom:4}}>إلى (اختياري)</label>
+              <input className="fi" placeholder="مثال: 135" value={edit.article_to||""}
+                onChange={e=>setEdit(p=>({...p,article_to:e.target.value}))}
+                style={{textAlign:"center",fontSize:16,fontWeight:700}}/>
+            </div>
+          </div>
+          <div style={{fontSize:11,color:"#6B7280",marginTop:5,textAlign:"center"}}>
+            {edit.article_num&&edit.article_to ? `سيظهر: م ${edit.article_num} - ${edit.article_to}` : edit.article_num ? `سيظهر: م ${edit.article_num}` : "اتركه فارغاً إذا لم يكن له رقم مادة"}
+          </div>
+        </div>
+
+        <div className="fg">
+          <label className="fl">📝 النص المنسق</label>
+          <RichEditor value={edit.content_html} onChange={v=>setEdit(p=>({...p,content_html:v}))}/>
+        </div>
+
+        {/* Images */}
+        <div className="sdiv">🖼️ الصور</div>
+        {imgs.length>0&&(
+          <div className="files-grid" style={{marginBottom:8}}>
+            {imgs.map(f=>(
+              <div key={f.id} className="file-thumb">
+                <img src={f.dataUrl} alt={f.name}/>
+                <div className="ft-lbl">{f.name}</div>
+                <button className="ft-del" onClick={()=>removeFile(f.id)}>✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <label className="add-btn">
+          <input type="file" accept="image/*" multiple onChange={e=>addFiles(e.target.files,"image")}/>
+          <span>➕</span> إضافة صور
+        </label>
+
+        {/* Audio */}
+        <div className="sdiv">🎵 الصوتيات</div>
+        {audios.map(f=>(
+          <div key={f.id} className="audio-card">
+            <div className="audio-title"><span>{f.name}</span><button className="audio-del" onClick={()=>removeFile(f.id)}>🗑</button></div>
+            <audio controls src={f.dataUrl} style={{width:"100%"}}/>
+          </div>
+        ))}
+        <label className="add-btn">
+          <input type="file" accept="audio/*" multiple onChange={e=>addFiles(e.target.files,"audio")}/>
+          <span>➕</span> إضافة ملفات صوتية
+        </label>
+
+        {/* PDF */}
+        <div className="sdiv">📄 ملفات PDF</div>
+        {pdfs.map(f=>(
+          <div key={f.id} className="pdf-card">
+            <div className="pdf-icon">📄</div>
+            <div className="pdf-name">{f.name}</div>
+            <button className="pdf-del" onClick={()=>removeFile(f.id)}>🗑</button>
+          </div>
+        ))}
+        <label className="add-btn">
+          <input type="file" accept=".pdf" multiple onChange={e=>addFiles(e.target.files,"pdf")}/>
+          <span>➕</span> إضافة ملفات PDF
+        </label>
+
+        {/* Links */}
+        <div className="sdiv">🔗 الروابط</div>
+        {(edit.links||[]).map(l=>(
+          <div key={l.id} className="link-card">
+            <div className="link-icon">🔗</div>
+            <span className="link-url">{l.url}</span>
+            <button className="link-del" onClick={()=>removeLink(l.id)}>🗑</button>
+          </div>
+        ))}
+        <div className="link-input-row">
+          <input className="link-input" placeholder="https://example.com" value={linkInput}
+            onChange={e=>setLinkInput(e.target.value)}
+            onKeyDown={e=>e.key==="Enter"&&addLink()}/>
+          <button className="link-add-btn" onClick={addLink}>➕ إضافة</button>
+        </div>
+
+        {/* Save / Clone / Delete */}
+        <div style={{marginTop:8}}>
+          <button className="bsave" onClick={handleSave}>💾 حفظ</button>
+          {edit.id&&<button className="boutl" onClick={()=>{DB.clone(edit.id,edit.parent_id);refresh();goBack();}}>⧉ نسخ القسم</button>}
+          {edit.id&&<button className="bdang" onClick={()=>handleDelete(edit.id)}>🗑️ حذف هذا القسم</button>}
+        </div>
+      </div>
+    );
+  };
+
+  const renderTree = () => {
+    const roots=DB.getRoots();
+    return(
+      <div className="screen">
+        <div className="hero" style={{marginBottom:11}}><div className="hero-t">🌳 شجرة الهيكل</div><div className="hero-s">التسلسل الهرمي الكامل</div></div>
+        {roots.length===0
+          ?<div className="empty"><div className="ei">🌱</div><div className="et">لا توجد أقسام</div></div>
+          :roots.map(item=>(
+            <div key={item.id} style={{background:"#181C2E",borderRadius:13,padding:"9px 13px",marginBottom:7,border:"1px solid #252840"}}>
+              <TreeNode item={item} onGo={item=>{navigate(item.id);setTab("home");}}/>
+            </div>
+          ))
+        }
+      </div>
+    );
+  };
+
+  const renderSearch = () => {
+    const results=searchQ.trim().length>1?DB.search(searchQ):[];
+    const hl=(text)=>{
+      if(!searchQ)return text;
+      const idx=text.toLowerCase().indexOf(searchQ.toLowerCase());
+      if(idx===-1)return text;
+      return <>{text.slice(0,idx)}<span className="hl">{text.slice(idx,idx+searchQ.length)}</span>{text.slice(idx+searchQ.length)}</>;
+    };
+    return(
+      <div className="screen">
+        {searchQ.trim().length<=1
+          ?<div className="empty"><div className="ei">🔍</div><div className="et">ابحث في المحتوى</div><div className="es">اكتب للبحث في العناوين والنصوص</div></div>
+          :results.length===0
+            ?<div className="empty"><div className="ei">😕</div><div className="et">لا توجد نتائج</div></div>
+            :results.map(item=>(
+              <div key={item.id} className="sr" onClick={()=>DB.hasChildren(item.id)?navigate(item.id):openContent(item)}>
+                <div className="sr-t" style={{color:item.color}}>{hl(item.title)}</div>
+                <div className="sr-p">{getPath(item.id)}</div>
+                {item.content_html&&<div className="sr-s">{hl(stripHtml(item.content_html).slice(0,80))}…</div>}
+              </div>
+            ))
+        }
+      </div>
+    );
+  };
+
+  const getTitle=()=>{
+    if(screen==="editor")return edit?.id?"تحرير":"إضافة جديد";
+    if(tab==="tree")return"شجرة الهيكل";
+    if(tab==="search")return"البحث";
+    if(screen==="home")return"Noteat";
+    return curItem?.title||"قسم";
+  };
+
+  const isDeep=screen==="section"||screen==="content"||screen==="editor";
+  const bc=getBc();
+
+  return(
+    <>
+      <style>{css}</style>
+      <div className="app" style={{background:bgTheme.value,color:textColor}}>
+
+        {/* Topbar */}
+        <div className="topbar" style={{background:bgTheme.card,borderBottom:`1px solid ${bgTheme.border}`}}>
+          {isDeep&&<button className="tb-back" onClick={goBack}>›</button>}
+          <div className="tb-title">{getTitle()}</div>
+          <div className="tb-actions">
+            {(screen==="section"||screen==="content")&&curItem&&(
+              <div className="cact" style={{position:"relative"}}>
+                <button className="three-dot" style={{borderRadius:"50%"}} onClick={()=>setOpenMenuId(openMenuId==="topbar"?null:"topbar")}>⋮</button>
+                {openMenuId==="topbar"&&(
+                  <div className="ctx-menu" style={{left:"auto",right:0,background:bgTheme.card,borderColor:bgTheme.border}}>
+                    <button className="ctx-item" onClick={()=>{setOpenMenuId(null);openEditor(curItem);}}>
+                      <span className="ctx-icon" style={{background:"rgba(34,197,94,.15)"}}>✏️</span> تعديل القسم
+                    </button>
+                    <div className="ctx-sep"/>
+                    <button className="ctx-item danger" onClick={()=>{setOpenMenuId(null);handleDelete(curItem.id);}}>
+                      <span className="ctx-icon" style={{background:"rgba(239,68,68,.15)"}}>🗑</span> حذف القسم
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {tab==="home"&&screen==="home"&&(
+              <>
+                <button className="tb-btn" onClick={()=>setBgMod(true)} title="الخلفية">🎨</button>
+                <button className="tb-btn" onClick={()=>setExMod(true)}>📤</button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Breadcrumb */}
+        {isDeep&&screen!=="editor"&&(
+          <div className="bc" style={{background:bgTheme.card,borderBottom:`1px solid ${bgTheme.border}`}}>
+            {bc.map((cr,i)=>(
+              <span key={i}>
+                {i>0&&<span className="bc-c"> ‹ </span>}
+                {i===bc.length-1
+                  ?<span className="bc-c">{cr.title}</span>
+                  :<span className="bc-i" onClick={()=>{if(cr.id===null){setStack([]);setScreen("home");}else{const idx=stack.indexOf(cr.id);setStack(stack.slice(0,idx+1));setScreen("section");}}}>{cr.title}</span>
+                }
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Search bar */}
+        {tab==="search"&&!isDeep&&(
+          <div className="sbar" style={{background:bgTheme.card,borderBottom:`1px solid ${bgTheme.border}`}}><div className="swrap"><span className="sicon">🔍</span>
+            <input className="sinput" style={{background:bgTheme.value,color:textColor,borderColor:bgTheme.border}} placeholder="ابحث عن عنوان أو نص..." value={searchQ} onChange={e=>setQ(e.target.value)} autoFocus/>
+          </div></div>
+        )}
+
+        {/* App Shell: Sidebar + Main */}
+        <div className="app-shell">
+
+          {/* Desktop Sidebar */}
+          <div className="dsk-sidebar" style={{background:bgTheme.card,borderColor:bgTheme.border}}>
+            <div className="dsk-logo">📓 <em>Noteat</em></div>
+            {[{k:"home",i:"🏠",l:"الرئيسية"},{k:"tree",i:"🌳",l:"الشجرة"},{k:"search",i:"🔍",l:"البحث"}].map(t=>(
+              <button key={t.k}
+                className={`dsk-nav-btn${tab===t.k&&screen==="home"?" active":""}`}
+                onClick={()=>{setTab(t.k);if(t.k!=="home"){setStack([]);setScreen("home");}else if(screen!=="home"&&screen!=="section"&&screen!=="content"){setStack([]);setScreen("home");}}}>
+                <span className="dsk-nav-icon">{t.i}</span>{t.l}
+              </button>
+            ))}
+            <div className="dsk-divider"/>
+            <div className="dsk-bottom">
+              <button className="dsk-action" onClick={()=>setBgMod(true)}>
+                <span className="dsk-nav-icon">🎨</span> تغيير الخلفية
+              </button>
+              <button className="dsk-action" onClick={()=>setExMod(true)}>
+                <span className="dsk-nav-icon">📤</span> تصدير
+              </button>
+              {tab==="home"&&(screen==="home"||screen==="section")&&(
+                <button className="dsk-action" style={{color:"#4F8EF7"}} onClick={()=>openEditor(null,curId)}>
+                  <span className="dsk-nav-icon">➕</span>
+                  إضافة {screen==="home"?"قسم رئيسي":"قسم فرعي"}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="app-main">
+            {/* Screens */}
+            {tab==="home"  &&screen==="home"   &&renderHome()}
+            {tab==="home"  &&screen==="section"&&renderSection()}
+            {tab==="home"  &&screen==="content"&&renderContent()}
+            {               screen==="editor"  &&renderEditor()}
+            {tab==="tree"  &&screen==="home"   &&renderTree()}
+            {tab==="search"&&screen==="home"   &&renderSearch()}
+
+            {/* FAB - mobile & tablet */}
+            {tab==="home"&&(screen==="home"||screen==="section")&&(
+              <button className="fab" onClick={()=>openEditor(null,curId)}>
+                + إضافة {screen==="home"?"قسم رئيسي":"قسم فرعي"}
+              </button>
+            )}
+
+            {/* Bottom Nav - mobile only */}
+            {screen==="home"&&(
+              <div className="bnav" style={{background:bgTheme.card,borderTop:`1px solid ${bgTheme.border}`}}>
+                {[{k:"home",i:"🏠",l:"الرئيسية"},{k:"tree",i:"🌳",l:"الشجرة"},{k:"search",i:"🔍",l:"بحث"}].map(t=>(
+                  <button key={t.k} className={`nb${tab===t.k?" on":""}`} onClick={()=>setTab(t.k)}>
+                    <span className="nb-i">{t.i}</span>{t.l}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* Export Modal */}
+        {bgMod&&(
+          <div className="overlay" onClick={()=>setBgMod(false)}>
+            <div className="modal" style={{background:bgTheme.card,borderColor:bgTheme.border}} onClick={e=>e.stopPropagation()}>
+              <button className="mcls" onClick={()=>setBgMod(false)}>×</button>
+              <div className="modal-t">🎨 اختر خلفية التطبيق</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginTop:8}}>
+                {BACKGROUNDS.map(bg=>(
+                  <div key={bg.value} onClick={()=>{setBgTheme(bg);setBgMod(false);}}
+                    style={{background:bg.value,borderRadius:12,height:64,cursor:"pointer",border:bgTheme.value===bg.value?"3px solid #4F8EF7":"3px solid transparent",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"6px 4px",transition:".2s",boxShadow:bgTheme.value===bg.value?"0 0 0 2px #4F8EF7":undefined}}>
+                    <div style={{width:28,height:16,borderRadius:4,background:bg.card,border:`1px solid ${bg.border}`,marginBottom:4}}/>
+                    <span style={{fontSize:10,color:bg.value==="#F1F5F9"||bg.value==="#FAF7F2"?"#333":"#aaa",fontWeight:600}}>{bg.label}</span>
+                  </div>
+                ))}
+              </div>
+              {bgTheme.value==="#F1F5F9"||bgTheme.value==="#FAF7F2"?(
+                <div style={{marginTop:12,fontSize:12,color:"#888",textAlign:"center"}}>⚠️ الوضع الفاتح — بعض النصوص قد تحتاج تعديل</div>
+              ):null}
+            </div>
+          </div>
+        )}
+
+        {exMod&&(
+          <div className="overlay" onClick={()=>setExMod(false)}>
+            <div className="modal" style={{background:bgTheme.card,borderColor:bgTheme.border}} onClick={e=>e.stopPropagation()}>
+              <button className="mcls" onClick={()=>setExMod(false)}>×</button>
+              <div className="modal-t">📤 تصدير البيانات</div>
+              <button className="bsave" style={{background:"linear-gradient(135deg,#22C55E,#16a34a)"}} onClick={doExport}>⬇️ تحميل JSON</button>
+              <p style={{marginTop:11,fontSize:12,color:"#6B7280",textAlign:"center",lineHeight:1.7}}>
+                يتم تصدير جميع الأقسام والمحتوى كملف JSON<br/>يمكن استخدامه للنسخ الاحتياطي
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
